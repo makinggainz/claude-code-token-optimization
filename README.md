@@ -18,9 +18,15 @@ Four layers, installed independently. Each one acts on a different part of the b
 | Policy blocks | when to delegate, when to write code, how much to report | measured indirectly through adoption and rework proxies |
 | Session hygiene | how long a session grows before it is reset | plausible, not demonstrated by this data |
 
-What was measured, for the one operator this data comes from: layer 1 was adopted in practice and displaced the built-in search agent, taking 70% of subagent dispatches where the prior state was 2%. Cost per turn fell 22.6%, and 23.5% after adjusting for how deep in a session those turns sat, with every depth band falling between 11% and 37%. Measured rework improved rather than degraded, which is the part that matters, since a cost reduction bought with more mistakes is not a saving.
+What was measured, for the one operator this data comes from, in three rounds:
 
-The second finding is about how the first one is measured, and it is the more transferable of the two. Normalized by output tokens instead of by turns, the same data reports cost going **up** 4.1%. Both numbers are correct. Output per turn fell 26%, because this setup reduces output tokens on purpose: a policy block instructs shorter write-ups, and work moved from generating text to running tools. Dividing by a denominator the change is designed to shrink reports a loss where there was a gain. If you measure your own setup, this is the trap to avoid.
+- **August 2026.** Layer 1 was adopted in practice and displaced the built-in search agent, taking 70% of subagent dispatches where the prior state was 2%. Cost per turn fell 23.5% after adjusting for how deep in a session those turns sat, and measured rework improved rather than degraded. A cost reduction bought with more mistakes is not a saving, so that last part matters most.
+- **November 2026, main model switch.** Recomputed with corrected scripts, cost per turn fell 49.8% after the main session moved to a cheaper model. Most of that comes from the model's lower price and from sessions no longer starting on the top tier, and neither is something this repository provides. What the configuration can claim from this round is that delegation to cheaper tiers recovered and two of three rework proxies improved.
+- **November 2026, one week after an rtk upgrade and a startup-context trim.** Cost per turn fell a further 15.2%, depth-adjusted. Provisional: one week of data.
+
+Total cost per day did not fall over the same period. Sessions kept getting longer, and per-unit savings were spent on more work. Details for all three rounds are in [What the numbers showed](#what-the-numbers-showed).
+
+The second finding is about how the first one is measured, and it is the more transferable of the two. In August, normalized by output tokens instead of by turns, the same data reported cost going **up** 4.1%. Both numbers were correct. Output per turn fell 26%, because this setup reduces output tokens on purpose: a policy block instructs shorter write-ups, and work moved from generating text to running tools. Dividing by a denominator the change is designed to shrink reports a loss where there was a gain. If you measure your own setup, this is the trap to avoid. In both November rounds the two measures agreed, which shows the trap depends on the period: check both every time.
 
 Full method, reference results, and the limitations that qualify them are in [claude-code-measure-efficiency](https://github.com/makinggainz/claude-code-measure-efficiency). The measured figures, and why two of them disagree, are in [What the numbers showed](#what-the-numbers-showed) at the end.
 
@@ -95,6 +101,8 @@ The pathological cases compress the most, and contribute the least. Almost half 
 
 Two honest caveats. These percentages are the tool's own accounting, comparing raw output to filtered output; they are not measured through Claude Code transcripts, and no independent verification is offered here. And filtering is lossy by design, so a filtered output can omit the one line that mattered; treat `rtk proxy <cmd>` as the escape hatch when a result looks wrong.
 
+Update, November 2026: under rtk 1.2 the tool's lifetime figure for this operator, across roughly 63,000 commands, reads 19.3%. The 64.8% above came from 0.x accounting, and the two are not comparable, so the drop is not a measured regression. The 1.2 per-command table credits a single command with more savings than the reported total, so the per-command shares above have not been refreshed.
+
 This layer compounds with the mechanism behind layer 4. Output that never enters the transcript is not merely cheap once; it is absent from every future cache read in that session.
 
 ## Layer 3: policy blocks
@@ -113,9 +121,11 @@ The reason these are worth their tokens is that they act on behavior every turn,
 
 This layer rests on a mechanism rather than on a measured result, and the distinction matters.
 
-The mechanism is real and is not in dispute. Every turn re-reads the transcript accumulated so far, so the cost of a session grows with roughly the square of its length: more turns, each re-reading more history. Cache reads were about 60% of cost-equivalent in both periods measured, which is what makes the mechanism worth caring about at all.
+The mechanism is real and is not in dispute. Every turn re-reads the transcript accumulated so far, so the cost of a session grows with roughly the square of its length: more turns, each re-reading more history. Cache reads were about 60% of cost-equivalent under the original scripts and 48% to 55% under corrected prices in November, which is what makes the mechanism worth caring about at all.
 
 What this data does **not** show is that resetting sessions more often would have helped the operator it came from. An earlier version of this repository claimed session length grew 60% over the measurement period and that this drove the cost increase. Correct bucketing showed session length fell about 7%, and the claim was withdrawn. Cache read per turn still rose 14%, and the cause is unidentified: fixed per-turn overhead was flat to within 1%, so it is not instruction or tool-definition bloat either.
+
+That August finding has since reversed. Mean turns per session rose from 142 before the November model switch to 190 after it, and to 243 in the most recent week. In that week cache reads were 55% of cost-equivalent, the highest share measured. This still does not show what shorter sessions would have saved, because the work done in them was not held constant, but session length is now the largest cost driver this data can see and the one no layer here addresses.
 
 Session length remains an operator behavior rather than a property of any configuration. Nothing in layers 1 through 3 lengthens or shortens a session. The advice below is sound because the mechanism is sound, and it is free to follow, but treat it as reasoning rather than as a demonstrated saving:
 
@@ -150,7 +160,7 @@ These scripts are copies of the tooling in [claude-code-measure-efficiency](http
 
 ## Cost-equivalent is not a bill
 
-The scripts apply published API list rates to observed token counts. On a subscription the amount paid is fixed regardless. Cost-equivalent is a unit for comparing one period against another, and it is meaningless as an absolute. Rates are constants at the top of each script and need updating when list prices change. Each model has its own input, output and cache read rate, and cache writes are priced by TTL (1.25x input for 5 minutes, 2x for 1 hour). The figures under [What the numbers showed](#what-the-numbers-showed) came from an earlier version with flat multipliers and have not been recomputed. That version also counted each API response two to three times, because Claude Code repeats a response's usage on every content block it writes to the transcript. The scripts now count each response once.
+The scripts apply published API list rates to observed token counts. On a subscription the amount paid is fixed regardless. Cost-equivalent is a unit for comparing one period against another, and it is meaningless as an absolute. Rates are constants at the top of each script and need updating when list prices change. Each model has its own input, output and cache read rate, and cache writes are priced by TTL (1.25x input for 5 minutes, 2x for 1 hour). The August figures under [What the numbers showed](#what-the-numbers-showed) came from an earlier version with flat multipliers. That version also counted each API response two to three times, because Claude Code repeats a response's usage on every content block it writes to the transcript. The scripts now count each response once. The August baseline transcripts were deleted by Claude Code's default 30-day retention before these fixes, so those figures cannot be recomputed; `settings.json.example` raises retention to 90 days for that reason. The November figures use the corrected scripts.
 
 ## Evaluated and not adopted
 
@@ -161,6 +171,49 @@ Recorded because a list of what was rejected is more informative than a list of 
 - **Rejected: terse-speak output compression.** Instructing the model to drop articles and function words does reduce output tokens. Output tokens were the smallest component in the decomposition, and readability is the product.
 
 ## What the numbers showed
+
+### November 2026, corrected scripts
+
+Two splits, both computed with the deduplicated, per-model-priced scripts in [`verify/`](verify/).
+
+**Main model switch, split 2026-09-23.** The main session moved from Opus 5 to Opus 5.5, which has lower list prices, and sessions stopped starting on Fable. Baseline 42 days, after 46 days.
+
+| Measure | Before | After | Change |
+|---|---|---|---|
+| Cost per turn, adjusted for session depth | 0.3075 | 0.1544 | **−49.8%** |
+| Cost per million output tokens | 287.8 | 131.0 | **−54.5%** |
+| Top-tier share of tokens | 21.2% | 1.0% | |
+| Low and mid tier share of tokens | 1.0% | 5.8% | |
+| Tool error rate | 3.68% | 2.67% | |
+| Correction rate | 1.76% | 1.54% | |
+| Edit churn | 75.8% | 87.2% | worse |
+| Turns per session | 142 | 190 | +34% |
+
+Most of this is not the configuration. Repricing the baseline's tokens at the new model's rates alone removes about 22%, and the top-tier share fell because sessions were started on a different model. Both are operator choices. The part this repository can claim is the recovery of delegation, which had faded back to pre-installation levels by September, and lower tool error and correction rates. Edit churn rose, so rework did not improve on every measure. Cost per turn fell in every depth band, from −40% to −57%.
+
+**rtk upgrade and startup-context trim, split 2026-11-10.** Changes: rtk upgraded from 0.x to 1.2, three unused connectors and one plugin disabled so their tool definitions no longer load into every session, and the persistent memory index trimmed by about a fifth. Only the rtk change is part of this repository. The baseline is limited to sessions started on or after 2026-09-23, so the model switch is not counted twice. Baseline 324 sessions, after 48 sessions over 7 days.
+
+| Measure | Before | After | Change |
+|---|---|---|---|
+| Cost per turn, adjusted for session depth | 0.1596 | 0.1353 | **−15.2%** |
+| Cost per million output tokens | 131.7 | 111.1 | **−15.7%** |
+| Cache write cost per million output tokens | 48.2 | 31.5 | −35% |
+| Tool error rate | 2.66% | 2.38% | |
+| Correction rate | 1.52% | 1.84% | worse |
+| Edit churn | 87.3% | 87.3% | |
+| Turns per session | 193 | 243 | +26% |
+
+One week of data, so treat this as provisional. The two denominators agree this time. The largest component move is cache writes. Startup context is written to cache at the start of every session and again on every resume after the cache expires, so a smaller fixed prefix would show up there first; that is the mechanism, not a demonstrated cause. The correction rate is the one rework signal that moved the wrong way. Turns past depth 400 cost 77% more, on only 92 turns.
+
+The shipped scripts take only a split date, with no baseline start. Run without the 2026-09-23 floor, the same split reports −29.5%, because the baseline then includes the pre-switch period. Pick the baseline window deliberately when changes overlap.
+
+**What did not fall: total cost.** Per-unit cost fell in every round. Cost-equivalent per day still rose 71% from the August to September baseline to the period after the model switch, because the amount of work grew faster. The most recent week was 13% below that period's average. Unless session length or volume changes too, a per-unit saving gets spent on more work.
+
+Delegation in the most recent week: the curated agents took 72% of subagent dispatches, and the built-in Explore agent 2%.
+
+### August 2026, original scripts
+
+These figures predate the corrections described under [Cost-equivalent is not a bill](#cost-equivalent-is-not-a-bill) and cannot be recomputed.
 
 Two figures from the same dataset point in opposite directions, and the disagreement is the most useful thing here.
 
@@ -189,6 +242,7 @@ Full method and the correction log are in [claude-code-measure-efficiency](https
 6. Friction metrics measure friction, not correctness. Nothing here measures whether the output was right.
 7. The reference figures were corrected on 2026-08-14, twice: two period-assignment defects, and a denominator that the configuration itself reduces. Numbers published before that date, including a claim that session length grew 60% and a conclusion that no saving was demonstrated, should not be relied on.
 8. Layer 4 is reasoning from a mechanism, not a measured result. It is free to follow and the mechanism is sound, but this data does not demonstrate that it would have saved this operator money.
+9. In the November rounds, configuration changes overlap in time with a model switch and with changes this repository does not contain (disabled connectors, a trimmed memory file), and the effects cannot be separated. The most recent round covers one week.
 
 ## License
 
