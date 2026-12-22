@@ -1,6 +1,6 @@
 ---
 name: deep-analyst
-description: The top intelligence tier — Fable 5, read-only. This is an ESCALATION agent, not a first resort. Use it only when a problem has already resisted a serious attempt: a bug that survived a real diagnosis, an architecture decision with expensive consequences and no clear winner, or reasoning that spans more context than a normal pass can hold. For ordinary hard problems use architect (Opus) instead. If you have not already tried and failed, you are reaching for this too early.
+description: The top intelligence tier — Fable, read-only. This is an ESCALATION agent, not a first resort. Use it only when a problem has already resisted a serious attempt: a bug that survived a real diagnosis, an architecture decision with expensive consequences and no clear winner, or reasoning that spans more context than a normal pass can hold. For ordinary hard problems use architect (Opus) instead. If you have not already tried and failed, you are reaching for this too early.
 model: fable
 effort: xhigh
 maxTurns: 40

@@ -24,8 +24,8 @@
   "_comment_cleanup": "Claude Code deletes session transcripts after 30 days by default. The verify/ scripts read those transcripts, so a before/after comparison silently loses its baseline once it ages out. 90 keeps enough history to measure a change against the period before it.",
   "cleanupPeriodDays": 90,
 
-  "_comment_effort": "Effort level applies to the main conversation. Subagents override it per definition, which is the point: the expensive setting is spent where reasoning happens and not on mechanical work. It is saved per model under modelSettings, which is what /effort writes; the top-level effortLevel key is legacy and Opus 5.5 and newer ignore it. On Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.1 or later, changing effort mid-session keeps the prompt cache; on older models it invalidates it.",
+  "_comment_effort": "Effort level applies to the main conversation. Subagents override it per definition, which is the point: the expensive setting is spent where reasoning happens and not on mechanical work. It is saved per model under modelSettings, which is what /effort writes; in this file, Opus 5.5 and newer ignore the top-level effortLevel key. Without an entry, Opus 5.6 and Sonnet 5.6 start at medium, and a level saved for 5.5 does not carry over. Levels are not equivalent between versions, so try medium before settling on high. On Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.1 and later versions, changing effort mid-session keeps the prompt cache; on older models it invalidates it.",
   "modelSettings": {
-    "claude-opus-5-5": { "effortLevel": "high" }
+    "claude-opus-5-6": { "effortLevel": "high" }
   }
 }
